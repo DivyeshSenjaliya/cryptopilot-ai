@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model MiningSession {
+  id            String   @id @default(uuid())
+  coin          String
+  algorithm     String
+  miner         String
+  pool          String
+  walletAddress String
+  startedAt     DateTime @default(now())
+  stoppedAt     DateTime?
+  status        String   @default("ACTIVE")
+  config        String
+  snapshots     MiningSnapshot[]
+  logs          MiningLog[]
+
+  @@index([status])
+  @@index([startedAt])
+}
+
+model MiningSnapshot {
+  id             String   @id @default(uuid())
+  sessionId      String
+  session        MiningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  hashrate       Float
+  acceptedShares Int
+  rejectedShares Int
+  cpuUsage       Float?
+  gpuUsage       Float?
+  temperature    Float?
+  recordedAt     DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([recordedAt])
+}
+
+model PoolBalance {
+  id            String @id @default(uuid())
+  coin          String
+  walletAddress String
+  pendingBalance String
+  totalPaid     String
+  lastSyncedAt  DateTime @default(now())
+  payouts       Payout[]
+
+  @@unique([coin, walletAddress])
+  @@index([walletAddress])
+}
+
+model Payout {
+  id              String   @id @default(uuid())
+  coin            String
+  amount          String
+  transactionId   String
+  paidAt          DateTime
+  poolBalanceId   String
+  poolBalance     PoolBalance @relation(fields: [poolBalanceId], references: [id], onDelete: Cascade)
+
+  @@index([poolBalanceId])
+  @@index([paidAt])
+}
+
+model MiningLog {
+  id        String   @id @default(uuid())
+  sessionId String
+  session   MiningSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  level     String
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([createdAt])
+}
+
+model AppSettings {
+  id        String @id @default(uuid())
+  key       String @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,1 @@
+export type Tab = 'dashboard' | 'tools' | 'ai' | 'settings';

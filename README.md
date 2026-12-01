@@ -1,164 +1,103 @@
-# CryptoPilot AI
+# CryptoPilot AI — Crypto Miner & BTC Miner (macOS + Android APK)
 
-Personal AI-Powered Cryptocurrency Mining Application for macOS.
+An open-source **CPU-only Crypto Miner & BTC Miner** powered by **XMRig (RandomX)**, **Next.js**, **Express + Socket.IO**, **Neon PostgreSQL**, and a native **Android ARM64 APK**.
 
-## Features
+Mine **Bitcoin (BTC)**, **Litecoin (LTC)**, **Dogecoin (DOGE)**, **Solana (SOL)**, and **Monero (XMR)** with zero GPU usage and zero browser `localStorage`.
 
-- **Hardware Detection**: Automatic detection of CPU, GPU, and system capabilities
-- **AI Mining Recommendations**: OpenAI-powered analysis of profitable coins for your hardware
-- **Real Mining**: Actual XMRig CPU mining with RandomX algorithm
-- **Live Monitoring**: Real-time hashrate, shares, and pool connection status
-- **Reward Tracking**: Pool balance synchronization and payout history
-- **Approval Workflow**: Explicit user approval required before mining starts
+---
+
+## Key Features
+
+- **BTC Miner & Multi-Coin Payouts**: Mine RandomX (`rx/0`) on CPU and receive payouts in **BTC**, **LTC**, **DOGE**, **SOL** (via Unmineable) or **XMR** (via MoneroOcean).
+- **Native Android Crypto Miner APK**: Standalone Kotlin Android app (`arm64-v8a`) with embedded `libxmrig.so`, foreground mining service, and **Auto-Rotate (`ALL`)** mode (`LTC → DOGE → SOL → BTC`).
+- **Multi-Tab Web Dashboard**: Run and monitor multiple coin sessions in separate browser tabs with dynamic XMRig HTTP API port allocation.
+- **Zero Local Storage & Zero GPU Use**: All settings, wallet addresses, sessions, and logs are persisted in **Neon PostgreSQL** via Prisma; GPU flags (`--opencl`, `--cuda`) are disabled.
+- **Live Crypto Mining Logs & Stats**: Real-time hashrate, accepted/rejected shares, and filtered crypto-only logs over Socket.IO.
+- **Pool Rewards Sync**: One-click live balance and payout threshold sync for Unmineable (`BTC`, `LTC`, `DOGE`, `SOL`) and MoneroOcean (`XMR`).
+- **AI Mining Assistant**: Optional OpenAI-powered hardware compatibility and profitability recommendations.
+
+---
+
+## Supported Coins
+
+| Coin | Symbol | Algorithm | Pool | Payout Type |
+|------|--------|-----------|------|-------------|
+| Bitcoin | `BTC` | RandomX (`rx/0`) | `rx.unmineable.com:3333` | BTC Payout |
+| Litecoin | `LTC` | RandomX (`rx/0`) | `rx.unmineable.com:3333` | LTC Payout (Fastest threshold) |
+| Dogecoin | `DOGE` | RandomX (`rx/0`) | `rx.unmineable.com:3333` | DOGE Payout |
+| Solana | `SOL` | RandomX (`rx/0`) | `rx.unmineable.com:3333` | SOL Payout |
+| Monero | `XMR` | RandomX (`rx/0`) | `gulf.moneroocean.stream:10001` | Direct XMR |
+
+---
 
 ## Requirements
 
-- macOS (Apple Silicon or Intel)
-- Node.js 20+
-- XMRig installed (`brew install xmrig`)
-- OpenAI API key (for AI features)
+- **macOS** (Apple Silicon or Intel)
+- **Node.js 20+**
+- **XMRig** (`brew install xmrig`)
+- **PostgreSQL** database (e.g., [Neon](https://neon.tech) serverless Postgres)
+- *(Optional for Android APK)* Java 17 + Android SDK & NDK
 
-## Quick Start
+---
+
+## Quick Start (Web Dashboard + Backend)
 
 ```bash
-# Clone and install
+git clone https://github.com/DivyeshSenjaliya/cryptopilot-ai.git
 cd cryptopilot-ai
 npm install
-
-# Configure environment
-cp backend/.env.example backend/.env
-# Edit backend/.env with your settings
-
-# Initialize database
-npm run db:generate
-npm run db:push
-
-# Start development servers
-npm run dev
 ```
 
-## Configuration
-
-Edit `backend/.env`:
+Configure `backend/.env`:
 
 ```env
 PORT=3001
-DATABASE_URL="file:./data/dev.db"
-OPENAI_API_KEY=your_openai_key
-XMRIG_PATH=/usr/local/bin/xmrig
-XMRIG_API_PORT=3000
-XMRIG_API_TOKEN=your_secure_token
-MINING_POOL_URL=gulf.moneroocean.stream
-MINING_POOL_PORT=10001
-DEFAULT_CPU_THREAD_LIMIT=50
-DEFAULT_ELECTRICITY_COST_KWH=0.12
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+XMRIG_PATH=/opt/homebrew/bin/xmrig
+XMRIG_API_PORT=3002
+OPENAI_API_KEY=your_openai_key_optional
 ```
 
-## Usage
+Push the Prisma schema to PostgreSQL and start the app:
 
-1. Open http://localhost:3000
-2. Go to **Settings** → Enter your wallet address and OpenAI API key
-3. Go to **Mining Tools** → Configure mining (coin, pool, threads)
-4. Click **Generate Preview** → Review configuration
-5. Click **Approve & Ready to Mine**
-6. Click **Start Mining**
+```bash
+npm run db:generate
+npm run db:push
+npm run dev
+```
 
-## Hardware Compatibility
+Open `http://localhost:3000`, enter your wallet address, and click **Start Mining**.
 
-| Hardware | CPU Mining | GPU Mining |
-|----------|------------|------------|
-| Apple Silicon (M1/M2/M3/M4/M5) | ✅ RandomX via XMRig | ❌ Metal API incompatible |
-| Intel Mac with AMD GPU | ✅ RandomX | ⚠️ OpenCL (limited support) |
-| Intel Mac with NVIDIA GPU | ✅ RandomX | ❌ No CUDA on macOS |
+---
+
+## Android Crypto Miner APK (`android/`)
+
+The `android/` folder contains a standalone Kotlin app that embeds cross-compiled `xmrig` (`arm64-v8a`) as `libxmrig.so`:
+
+- Supports **ALL (Auto-Rotate)** mode (`LTC → DOGE → SOL → BTC` every 15 minutes) or single-coin mining.
+- Runs inside a foreground service with persistent notification and live hashrate/share stats.
+- Includes live Unmineable **Pool Rewards Sync**.
+
+---
 
 ## Architecture
 
-```
+```text
 cryptopilot-ai/
-├── frontend/          # Next.js + React + TypeScript
-│   ├── src/
-│   │   ├── app/       # Pages (Dashboard, Tools, AI, Settings)
-│   │   ├── components/
-│   │   ├── hooks/     # Custom React hooks
-│   │   └── services/
-├── backend/           # Express + TypeScript
-│   ├── src/
-│   │   ├── ai/        # OpenAI integration
-│   │   ├── hardware/  # macOS hardware detection
-│   │   ├── coins/     # Coin data & profitability
-│   │   ├── mining/    # Process manager & monitor
-│   │   ├── pools/     # Pool API integrations
-│   │   ├── rewards/   # Balance & payout tracking
-│   │   ├── database/  # Prisma + SQLite
-│   │   └── routes/    # API endpoints
-│   └── prisma/        # Database schema
-└── data/              # SQLite database
+├── frontend/          # Next.js 14 + React + Tailwind CSS (Dashboard, Tools, AI, Settings)
+├── backend/           # Express + TypeScript + Socket.IO + Prisma (PostgreSQL)
+│   ├── src/hardware/  # macOS CPU/system detection (CPU-only mode)
+│   ├── src/mining/    # XMRig process manager & HTTP stats monitor
+│   └── src/routes/    # REST API (mining, coins, rewards, hardware, ai, settings)
+└── android/           # Native Android (Kotlin) on-device RandomX miner app
 ```
 
-## API Endpoints
-
-### System
-- `GET /api/system/hardware` - Hardware detection
-- `GET /api/system/compatibility` - Mining compatibility report
-
-### Coins
-- `GET /api/coins/supported` - Supported cryptocurrencies
-- `POST /api/coins/recommendations` - Profitability calculations
-
-### Mining
-- `POST /api/mining/config/preview` - Generate miner config preview
-- `POST /api/mining/config/approve` - Approve configuration
-- `POST /api/mining/start` - Start mining
-- `POST /api/mining/stop` - Stop mining
-- `GET /api/mining/status` - Session status
-- `GET /api/mining/stats` - Live mining stats
-- `GET /api/mining/logs` - Miner logs
-
-### Rewards
-- `GET /api/rewards/balance` - Pool balance
-- `GET /api/rewards/payouts` - Payout history
-- `POST /api/rewards/sync` - Sync with pool API
-
-### AI
-- `POST /api/ai/recommend` - AI mining recommendation
-- `POST /api/ai/chat` - AI chat assistant
-
-### Settings
-- `GET /api/settings` - Get all settings
-- `PUT /api/settings` - Update setting
-- `POST /api/settings/bulk` - Bulk update
-
-## Security
-
-- Localhost-only binding (127.0.0.1)
-- No private key storage (only public wallet addresses)
-- No arbitrary command execution (fixed argument arrays)
-- Process isolation with graceful shutdown
-- API token authentication for miner API
-
-## Development
-
-```bash
-# Frontend only
-npm run dev:frontend
-
-# Backend only
-npm run dev:backend
-
-# Database studio
-npm run db:studio
-
-# Linting
-npm run lint
-
-# Build
-npm run build
-```
+---
 
 ## Disclaimer
 
-This is a personal mining application for educational and personal use. Cryptocurrency mining involves financial risk, hardware wear, and electricity costs. Always calculate profitability before mining. The authors are not responsible for any losses or hardware damage.
+For educational and personal use. Cryptocurrency mining uses CPU power and electricity; always verify profitability and device temperatures before mining.
 
 ## License
 
-MIT License - Personal use only.
+MIT License
